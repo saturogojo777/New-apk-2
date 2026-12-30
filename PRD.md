@@ -165,7 +165,7 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
    - `expo prebuild --platform android` → `./gradlew assembleDebug`
    - APK uploaded as workflow artifact **`photo-size-fixer-debug-apk`**
    - no signing keys, no secrets
-4. Photo flow: pick → preset → crop → compress → save to app folder + gallery.
+4. **Done — Task 2 (Photo Editor end to end):** preset (Passport 413×531 / Square 600×600 / 2×2 inch 600×600) → in-picker crop via `expo-image-picker` → exact-pixel resize via `expo-image-manipulator` → compression loop (JPEG quality 0.9 → 0.1 in 0.1 steps, real bytes checked on disk, then 10% dimension steps) → copy to app folder + `Pictures/PhotoSizeFixer` gallery album (`expo-media-library`, permission asked only on save) → local index record written for the Saved Files task. **KB = 1000 bytes**, so a 300KB target is ≤ 300,000 bytes and stays "under 300KB" in any file manager.
 5. Signature flow: pick → white background → resize → compress → save.
 6. Saved Files list (app-folder copy).
 7. Verify install + §8 success check on a real device; later switch CI to a signed release APK.

@@ -8,6 +8,24 @@
     "android": {
       "package": "com.photosizefixer.pk",
       "versionCode": 1
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Photo Size Fixer Pakistan to access your photos so you can pick one to resize.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Photo Size Fixer Pakistan to access your photos.",
+          "savePhotosPermission": "Allow Photo Size Fixer Pakistan to save resized photos to your gallery.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
+    ]
   }
 }

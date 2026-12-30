@@ -6,6 +6,12 @@ export const colors = {
   textMuted: '#5A6B7B',
   primary: '#0F5C4A',
   primarySoft: '#E4F1EC',
+  success: '#14603F',
+  successSoft: '#E3F4EA',
+  warning: '#7A4B00',
+  warningSoft: '#FFF3DF',
+  error: '#A3231B',
+  errorSoft: '#FCE9E7',
 };
 
 export const spacing = {
