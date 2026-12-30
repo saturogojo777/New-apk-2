@@ -28,30 +28,41 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 
 ### 3. Approval gates (do not skip)
 - The **first** step of this project is only `PRD.md` + `AGENTS.md`, then **stop and wait for the owner's approval**. No app code in that step.
+- Rev. 2 (2026-12-30) applied six owner-approved decisions to both docs, then stopped again. **Task 1 has NOT started — do not write app code until the owner explicitly says to start Task 1.**
 - After any milestone the owner asks to review, **stop and wait** before continuing.
 - If a request is ambiguous or conflicts with `PRD.md`, **ask first** instead of guessing.
+
+### 4. `PRD.md` and this file are the source of truth.
+- If the owner changes a decision, update both files in the same turn and show the changed lines.
+- Never let code drift from these docs; if they disagree, the docs win and the code gets fixed.
 
 ---
 
 ## Scope guardrails (from PRD)
 
-**v1 screens — exactly four:** Home, Photo Editor, Signature Editor, Saved Files. Do not add more.
+**v1 screens — exactly four:** Home, Photo Editor, Signature Editor, Saved Files. Home has **3 cards only** (Photo Editor, Signature Editor, Saved Files). Do not add more.
+
+**UI language — English only.** No Urdu, no Roman Urdu labels or strings in v1.
 
 **v1 features — only these:**
 - Pick photo from gallery
-- Crop to passport size
-- White / blue / red background option (solid background, offline)
+- Photo presets: **Passport 35 × 45 mm, Square 600 × 600, 2 × 2 inch** — user selects the preset **before** crop
+- Crop to the selected preset
 - Compress under 300KB / 100KB / 50KB
-- Save to gallery
+- Save to **app folder + gallery**
 - Signature: pick signature image, make background white, resize and compress
 
 **OUT OF SCOPE for v1 — never implement:**
+- **Photo background feature of any kind (white/blue/red, background removal, background replacement).** Removed from v1 by owner decision — it cannot work without segmentation. Do not add it, do not add UI for it, do not imply it in copy. Photo Editor shows the tip: **"Use a photo with a plain background."** A future version (v2) may use free on-device **ML Kit** segmentation — not now.
+- Urdu / Roman Urdu UI
 - Login / accounts / OTP
 - Payments / subscriptions / ads / watermarks
 - Cloud storage, backend, database, sync
 - AI background removal API or any paid image API (no AI segmentation either)
 - Analytics SDKs, internet dependency of any kind
-- Camera capture, batch processing, PDF/print, OCR, Urdu localization, dark mode, onboarding, iOS build
+- Camera capture, batch processing, PDF/print, OCR, dark mode, onboarding, iOS build
+
+**Explicitly IN scope and must stay:** Signature "make background white" — it is doable with plain offline pixel processing, no AI.
 
 **Success check that must keep passing:**
 > Pick a photo, choose 300KB, save it, and the saved file is under 300KB.
@@ -62,6 +73,7 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 - App code must make **no network requests** at runtime. Everything is on-device.
 - Free/open-source packages only. No API keys, no secrets, no `.env` values.
 - Compression must **verify real bytes on disk** against the chosen target; never fake or estimate the size.
+- Every save writes **two copies** — the app's own folder and the gallery — and Saved Files reads the app-folder copy so entries survive gallery deletion.
 - Keep dependencies minimal — every package must map to a PRD feature.
 - Pin versions (Node, JDK 17, Android SDK, Expo SDK) in the CI workflow so the APK build stays reproducible.
 - Keep generated artifacts (`node_modules`, `android/build`, `*.apk`, `.expo`, `dist`) out of Git.
@@ -75,9 +87,22 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 
 ## Suggested order of work (only when approved)
 
-1. `PRD.md` + `AGENTS.md` → **stop for approval** ✅ (this step)
-2. Minimal Expo RN scaffold + four-screen navigation (nothing else)
-3. Photo Editor flow: pick → crop → background → 300/100/50KB → save to gallery
-4. Signature Editor flow: pick → white background → resize → compress → save
-5. Saved Files list
-6. GitHub Actions APK workflow → verify install + success check on device
+1. `PRD.md` + `AGENTS.md` → **stop for approval** ✅ (done)
+2. Rev. 2 decisions applied to both docs → **stop for approval** ✅ (current state)
+3. **Task 1 (not started, awaiting go-ahead):** minimal Expo RN scaffold + four-screen navigation (nothing else)
+4. Photo Editor flow: pick → preset → crop → 300/100/50KB → save to app folder + gallery
+5. Signature Editor flow: pick → white background → resize → compress → save
+6. Saved Files list (app-folder copy)
+7. GitHub Actions APK workflow → verify install + success check on device
+
+## Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-12-30 | v1 scope created (PRD + AGENTS only). |
+| 2026-12-30 | Photo white/blue/red background **removed from v1** (needs segmentation); tip added; ML Kit noted for v2. |
+| 2026-12-30 | English-only UI. |
+| 2026-12-30 | Presets: Passport 35 × 45 mm, Square 600 × 600, 2 × 2 inch; preset chosen before crop. |
+| 2026-12-30 | Home = 3 cards; 4 screens total. |
+| 2026-12-30 | Saved Files keeps app-folder copy + gallery copy. |
+| 2026-12-30 | Signature white background stays in v1. |

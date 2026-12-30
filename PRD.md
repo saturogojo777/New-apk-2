@@ -6,7 +6,7 @@
 | Platform | Android (APK) |
 | Tech | React Native with Expo (prebuild / EAS-free local Gradle build) |
 | Build | GitHub Actions → `assembleRelease`/`assembleDebug` → APK artifact |
-| Status | v1 scope awaiting approval |
+| Status | v1 scope locked (rev. 2 — owner decisions applied), awaiting Task 1 go-ahead |
 | Owner | Repo owner |
 
 ---
@@ -26,11 +26,13 @@ Today these people:
 - Use desktop websites that need internet, add watermarks, or upload their personal photos to someone else's server — a privacy problem for ID documents.
 - Fail portal uploads because they have no way to hit an exact KB target on their phone.
 
-**Gap this app fills:** an offline, no-login, no-cost Android app that crops a photo to passport size, gives a plain white/blue/red background, and compresses it to a chosen file-size limit — plus a matching signature editor — saving the result to the phone gallery.
+**Gap this app fills:** an offline, no-login, no-cost Android app that crops a photo to a document preset and compresses it to a chosen file-size limit — plus a matching signature editor — saving the result to the phone gallery and to the app's own folder.
+
+*Note: changing a photo's background (white/blue/red) is **not** in v1 — see §7. A later version may do it with free on-device ML Kit segmentation.*
 
 ## 2. Goals
 
-1. Work fully offline: picking, cropping, background, compression and saving all happen on the device.
+1. Work fully offline: picking, preset choice, cropping, compression and saving all happen on the device.
 2. Hit a real file-size target (300KB / 100KB / 50KB) and prove it before saving.
 3. Be usable by a non-technical person in under one minute, with no login, no ads, no upsell.
 4. Keep the user's photos on the user's phone — nothing is uploaded.
@@ -41,7 +43,7 @@ See §7 Out of Scope.
 
 ## 4. Target user
 
-A phone-only user in Pakistan (mid/low-end Android) preparing documents for NADRA, passport, CNIC or a job portal. Expects Urdu-friendly labels eventually, but v1 ships English UI.
+A phone-only user in Pakistan (mid/low-end Android) preparing documents for NADRA, passport, CNIC or a job portal. **UI language is English only in v1** — no Urdu and no Roman Urdu labels.
 
 ## 5. MVP screens
 
@@ -49,7 +51,7 @@ Exactly four screens, reachable from Home. No other screens in v1.
 
 ### 5.1 Home
 - App title + one-line explanation ("Resize photos & signatures for Pak-ID, CNIC, passport and job forms. Works offline.").
-- Four large buttons/cards:
+- **Three cards only**:
   1. **Photo Editor**
   2. **Signature Editor**
   3. **Saved Files**
@@ -57,22 +59,31 @@ Exactly four screens, reachable from Home. No other screens in v1.
 
 ### 5.2 Photo Editor
 - Step 1: **Pick photo from gallery** (Android photo picker; no camera capture in v1).
-- Step 2: **Crop to passport size** — draggable/resizable crop box locked to the passport aspect ratio, with the standard preset shown (35 × 45 mm; ~413 × 531 px @300 DPI). Output export resolution follows the preset.
-- Step 3: **Background option** — White / Blue / Red. Applied as a plain solid background on the exported image (offline canvas fill; no AI segmentation in v1).
+- Step 2: **Choose preset** — user selects one **before** cropping:
+  | Preset | Output size |
+  |---|---|
+  | Passport | 35 × 45 mm (~413 × 531 px @300 DPI) |
+  | Square | 600 × 600 px |
+  | 2 × 2 inch | 600 × 600 px (2 in @300 DPI) |
+
+  The crop box aspect ratio follows the chosen preset; exported resolution equals the preset's pixel size.
+- Step 3: **Crop** — draggable/zoomable crop box locked to the selected preset's aspect ratio.
 - Step 4: **Compress target** — 300KB / 100KB / 50KB. Default 300KB.
-- Step 5: **Save to gallery** + show the final file size and the target, e.g. "Saved — 287KB (target 300KB)".
-- Basic controls only: pick, crop, background, KB target, save, back. No filters, no stickers, no text.
+- Step 5: **Save** to app folder + gallery, and show the final file size against the target, e.g. "Saved — 287KB (target 300KB)".
+- Inline tip on this screen: **"Use a photo with a plain background."**
+- Basic controls only: pick, preset, crop, KB target, save, back. No background change, no filters, no stickers, no text.
 
 ### 5.3 Signature Editor
 - Step 1: **Pick signature image** from gallery.
-- Step 2: **Make background white** — convert near-white/transparent background to clean white and darken the strokes enough to stay legible (offline image processing, no AI API).
+- Step 2: **Make background white** — convert near-white/transparent background to clean white and darken the strokes enough to stay legible (offline image processing, no AI API). **This stays in v1** — it is achievable without AI segmentation, unlike photo background replacement.
 - Step 3: **Resize** — crop/scale to a signature aspect ratio suitable for forms (wide, thin).
 - Step 4: **Compress target** — same 300KB / 100KB / 50KB options; 50KB is the practical default for signature uploads.
-- Step 5: **Save to gallery** + show final file size.
+- Step 5: **Save** to app folder + gallery, and show final file size.
 
 ### 5.4 Saved Files
+- Every save writes **two copies**: one in the app's own folder and one in the phone gallery (Pictures/PhotoSizeFixer). The list reads the app-folder copy, so it never breaks if the gallery file is deleted by the user.
 - List of files the app has saved, newest first: thumbnail, type (Photo / Signature), file size, and date/time.
-- Tap an item to view it full size; option to re-open/share with the system share sheet or delete the entry from the list.
+- Tap an item to view it full size; option to re-open/share with the system share sheet or delete the entry from the list (deleting removes both copies).
 - Empty state: "No saved files yet."
 - This list is local app state only (see §6 data note) — no cloud, no account.
 
@@ -81,16 +92,18 @@ Exactly four screens, reachable from Home. No other screens in v1.
 | # | Feature | Requirement |
 |---|---|---|
 | F1 | Pick photo from gallery | Opens Android photo picker; supports common JPEG/PNG images; cancel returns cleanly to the screen. |
-| F2 | Crop to passport size | Crop box fixed to passport aspect ratio (35:45); user pans/zooms the image inside it; exported image uses the preset's pixel dimensions. |
-| F3 | White / blue / red background | Three options; selected color becomes the exported background. Solid color only. |
+| F2 | Photo presets | Three presets: **Passport 35 × 45 mm**, **Square 600 × 600**, **2 × 2 inch**. User selects the preset **before** cropping; it drives the crop ratio and the exported pixel size. |
+| F3 | Crop to preset size | Crop box fixed to the selected preset's aspect ratio; user pans/zooms the image inside it; exported image uses the preset's pixel dimensions. |
 | F4 | Compress under 300KB / 100KB / 50KB | User picks one target. App encodes the image and **loops quality/scale down until the encoded file is at or below the target**, then shows the achieved size. If the target is unreachable, the app reports the smallest size it could produce instead of silently saving a bigger file. |
-| F5 | Save to gallery | Writes the final file to the device gallery (Pictures/PhotoSizeFixer) via a local media library module; requires the minimal Android storage permission for the target API level. |
+| F5 | Save (app folder + gallery) | Writes the final file to the app's private folder **and** to the device gallery (Pictures/PhotoSizeFixer) via a local media library module; requires the minimal Android storage permission for the target API level. |
 | F6 | Signature: pick image | Same picker as F1. |
 | F7 | Signature: white background | Near-white/transparent areas become pure white; strokes preserved and slightly darkened for scan legibility. |
 | F8 | Signature: resize + compress | Crop/scale to signature ratio, then the same compression loop to the chosen KB target. |
-| F9 | Saved Files list | Local record of what the app saved (name, type, size, timestamp); re-open/share/delete from list. |
+| F9 | Saved Files list | Reads the **in-app copy** (not the gallery) so entries survive gallery deletion; local record (name, type, size, timestamp); re-open/share/delete from list. |
 
-**Data note:** the "Saved Files" record is stored on the device only (local storage/file system). This is not a database feature and not a cloud feature — the source of truth remains the saved image in the gallery.
+**Data note:** the "Saved Files" list is stored on the device only (app folder + a small local index file). This is not a database feature and not a cloud feature. Each saved image exists twice — app folder and gallery — and the app shows the app-folder copy, so the list stays valid even if the user deletes the gallery image.
+
+**Excluded by decision:** photo background replacement (white/blue/red) is **not** a v1 feature at all — no UI, no promise. It would need segmentation; v2 may use free on-device **ML Kit** segmentation.
 
 **Compression approach (implementation note, no paid service):** re-encode locally with an offline encoder, stepping quality down (and resolution only if required) until the byte size meets the target. Must verify actual bytes on disk, not an estimate.
 
@@ -101,10 +114,12 @@ Explicitly **not** built in v1 — do not add these:
 - Login / signup / accounts / OTP.
 - Payments, subscriptions, in-app purchases, paywalls, watermarks.
 - Cloud storage, cloud sync, backend server, database.
+- **Photo background feature of any kind — no white/blue/red background, no background removal, no UI promise.** Without AI segmentation it cannot work acceptably, so v1 ships no background feature for photos. Instead the Photo Editor shows the tip: "Use a photo with a plain background." **v2 may use free on-device ML Kit segmentation** to unlock this.
 - Any AI background removal API or paid image API (and no AI segmentation at all in v1).
 - Ads / ad SDKs / analytics SDKs.
 - Internet dependency of any kind — the app must work in airplane mode.
-- Camera capture, batch processing, PDF output, print, OCR, form autofill, Urdu localization, dark mode, onboarding tour.
+- **Urdu / Roman Urdu UI or labels — English only in v1.**
+- Camera capture, batch processing, PDF output, print, OCR, form autofill, dark mode, onboarding tour.
 - iOS build.
 
 ## 8. Success check (definition of done for v1)
@@ -114,12 +129,13 @@ Explicitly **not** built in v1 — do not add these:
 Concretely, v1 is accepted when, on a real Android device with the APK installed and the phone in airplane mode:
 
 1. Open app → Photo Editor → pick a photo from gallery.
-2. Crop to passport size, choose a background, choose **300KB**.
+2. Select the Passport preset, crop, choose **300KB**.
 3. Tap Save.
-4. The app shows the saved size, and the file in the gallery is **< 300 KB** when checked in a file manager / gallery details.
+4. The app shows the saved size, and the file is **< 300 KB** when checked in a file manager / gallery details.
 5. Repeating with 100KB and 50KB also produces files under those limits.
-6. Signature flow: pick signature image → white background → 50KB → save → file in gallery is < 50 KB.
-7. Saved Files lists all of the above with correct sizes.
+6. All three presets (Passport, Square, 2 × 2 inch) export at their stated pixel dimensions.
+7. Signature flow: pick signature image → white background → 50KB → save → file in gallery is < 50 KB.
+8. Saved Files lists all of the above with correct sizes, and **still lists them after the gallery copies are deleted**.
 
 ## 9. Technical constraints
 
@@ -134,21 +150,30 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 | Risk | Mitigation |
 |---|---|
 | Hard to hit exactly 50KB for a full-size passport photo at 413×531 | Allow resolution reduction as a second step after quality, and always report the achieved size. |
-| "Background" expectation may be "remove my background" | PRD explicitly states solid background fill in v1; AI removal is out of scope and must not be implied in UI copy. |
+| Users expect the app to fix a messy background | Feature removed from v1; show the tip "Use a photo with a plain background." and never imply background removal in UI copy. Revisit in v2 with free on-device ML Kit segmentation. |
+| User deletes the gallery copy and loses the entry | Each save also stores a copy in the app folder; Saved Files reads that copy. |
 | Android storage permissions differ by API level | Use the gallery-save API appropriate for the target SDK; request only the minimum. |
 | Expo/Gradle build flakiness in CI | Pin Node, JDK, Gradle and Expo SDK versions in the workflow; cache Gradle + npm. |
 
-## 11. Delivery plan (after PRD approval)
+## 11. Delivery plan (only after the owner approves Task 1)
 
-1. **This step (done):** `PRD.md` + `AGENTS.md` only, then stop for approval.
-2. Scaffold minimal Expo React Native app + navigation for the four screens (no extra screens).
-3. Implement F1–F5 (photo flow) end to end.
-4. Implement F6–F8 (signature flow).
-5. Implement F9 (Saved Files list).
-6. Add GitHub Actions APK workflow; verify artifact installs and passes §8 on a device.
+1. **Done:** `PRD.md` + `AGENTS.md` created, then stopped for approval.
+2. **Done:** rev. 2 — owner decisions applied to both docs, stopped again for approval.
+3. Task 1: scaffold minimal Expo React Native app + navigation for the four screens (Home + 3), nothing else.
+4. Photo flow: pick → preset → crop → compress → save to app folder + gallery.
+5. Signature flow: pick → white background → resize → compress → save.
+6. Saved Files list (app-folder copy).
+7. GitHub Actions APK workflow; verify install + §8 on a device.
 
-## 12. Open questions for the owner
+## 12. Resolved decisions (owner-approved, 2026-12-30)
 
-1. Default passport preset: keep 35 × 45 mm (~413 × 531 px) as the only v1 preset, or also show a plain "square" and "2 × 2 inch" option? (PRD currently: one preset only.)
-2. Should Saved Files keep a copy of the image inside the app, or only list what was written to the gallery? (PRD currently: list + gallery is the source of truth.)
-3. Is English-only UI acceptable for v1?
+| Topic | Decision |
+|---|---|
+| Photo background (white/blue/red) | **Removed from v1 entirely** — no feature, no UI promise. Not feasible without segmentation. Show tip: "Use a photo with a plain background." v2 may use free on-device ML Kit segmentation. |
+| UI language | **English only.** No Urdu, no Roman Urdu labels in v1. |
+| Photo presets | **Passport 35 × 45 mm, Square 600 × 600, 2 × 2 inch.** User selects the preset before crop — not passport-only. |
+| Home | **3 cards:** Photo Editor, Signature Editor, Saved Files. **4 screens total** including Home. |
+| Saved Files storage | Keep a **copy inside the app folder plus the gallery copy**, so the list survives gallery deletion. |
+| Signature white background | **Stays in v1** — achievable without AI, unlike photo background replacement. |
+
+No open questions remain for v1.
