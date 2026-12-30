@@ -15,8 +15,6 @@ env:
   # Pinned versions — do not bump without updating PRD.md / AGENTS.md.
   NODE_VERSION: '22.22.3'
   JAVA_VERSION: '17'
-  JAVA_DISTRIBUTION: 'temurin'
-  EXPO_SDK: '58'
   EXPO_VERSION: '58.1.5'
 
 jobs:
@@ -38,30 +36,33 @@ jobs:
       - name: Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v4
         with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+      - name: Show toolchain and Android SDK (preinstalled on runner)
+        run: |
+          node --version
+          npm --version
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "platforms:"; ls "$ANDROID_HOME/platforms" || true
+          echo "build-tools:"; ls "$ANDROID_HOME/build-tools" || true
 
       - name: Verify pinned versions
         run: |
-          node --version
-          java -version
-          node -e "const p=require('./package.json');const e=p.dependencies.expo;console.log('expo:',e);if(e.replace(/[^0-9.]/g,'')!==process.env.EXPO_VERSION){console.error('Expo version mismatch with workflow EXPO_VERSION');process.exit(1)}"
+          node -e "const p=require('./package.json');const e=p.dependencies.expo;if(e!==process.env.EXPO_VERSION){console.error('Expo version mismatch: '+e+' != '+process.env.EXPO_VERSION);process.exit(1)}console.log('expo pinned at '+e)"
+          node -e "const p=require('./package.json');console.log('react-native pinned at '+p.dependencies['react-native'])"
 
       - name: Install dependencies
         run: npm ci
 
       - name: Generate native Android project (Expo prebuild)
-        run: npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --no-install 2>&1 | tee /tmp/prebuild.log
 
       - name: Build debug APK (assembleDebug, no signing keys)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -70,3 +71,13 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Report failure details
+        if: failure()
+        run: |
+          for f in /tmp/prebuild.log /tmp/gradle-build.log; do
+            if [ -f "$f" ]; then
+              echo "::error title=$(basename "$f") tail::$(tail -c 900 "$f" | tr '\n' '|')"
+              echo "::error title=$(basename "$f") errors::$(grep -i -m 8 -E 'error|failed|exception' "$f" | tr '\n' '|' | head -c 900)"
+            fi
+          done
