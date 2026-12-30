@@ -106,5 +106,6 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 | 2026-12-30 | Home = 3 cards; 4 screens total. |
 | 2026-12-30 | Saved Files keeps app-folder copy + gallery copy. |
 | 2026-12-30 | Signature white background stays in v1. |
+| 2026-12-30 | **Task 3 done:** Signature Editor — 3:1 picker crop, offline Skia white-background shader (levels 0.35/0.75, alpha composited over white), 600×200 export, before/after preview, compression **reused** from Task 2, index record `type: "Signature"`. New library: `@shopify/react-native-skia@2.14.0` (SDK 58 bundled) — the only addition allowed. Home / Photo Editor / Saved Files untouched. |
 | 2026-12-30 | **Task 2 done:** Photo Editor end to end (presets → picker crop → exact resize → quality/dimension compression loop → app folder + gallery + local index record). Only 4 approved libraries added, pinned to Expo 58. Signature Editor and Saved Files screens still placeholders. **KB is defined as 1000 bytes** for target and display. |
 | 2026-12-30 | **Task 1 done:** Expo scaffold + 4 screens (3 placeholders) + GitHub Actions debug-APK workflow (artifact `photo-size-fixer-debug-apk`). CI is part of Task 1, not a later step. No photo/signature logic yet. |
