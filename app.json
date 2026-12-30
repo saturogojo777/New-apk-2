@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Photo Size Fixer Pakistan",
+    "slug": "photo-size-fixer-pakistan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.photosizefixer.pk",
+      "versionCode": 1
+    }
+  }
+}

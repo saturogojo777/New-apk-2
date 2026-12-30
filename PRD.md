@@ -155,15 +155,20 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 | Android storage permissions differ by API level | Use the gallery-save API appropriate for the target SDK; request only the minimum. |
 | Expo/Gradle build flakiness in CI | Pin Node, JDK, Gradle and Expo SDK versions in the workflow; cache Gradle + npm. |
 
-## 11. Delivery plan (only after the owner approves Task 1)
+## 11. Delivery plan
 
 1. **Done:** `PRD.md` + `AGENTS.md` created, then stopped for approval.
 2. **Done:** rev. 2 — owner decisions applied to both docs, stopped again for approval.
-3. Task 1: scaffold minimal Expo React Native app + navigation for the four screens (Home + 3), nothing else.
+3. **Done — Task 1:** minimal Expo RN scaffold, English only, four screens (Home with 3 cards + three title-only placeholders), **and the GitHub Actions Android APK workflow as part of Task 1, not later**:
+   - triggers on every push (+ manual `workflow_dispatch`)
+   - pinned Node 22.22.3, JDK 17 (temurin), Expo SDK 58 (`expo@58.1.5`, RN 0.88.2)
+   - `expo prebuild --platform android` → `./gradlew assembleDebug`
+   - APK uploaded as workflow artifact **`photo-size-fixer-debug-apk`**
+   - no signing keys, no secrets
 4. Photo flow: pick → preset → crop → compress → save to app folder + gallery.
 5. Signature flow: pick → white background → resize → compress → save.
 6. Saved Files list (app-folder copy).
-7. GitHub Actions APK workflow; verify install + §8 on a device.
+7. Verify install + §8 success check on a real device; later switch CI to a signed release APK.
 
 ## 12. Resolved decisions (owner-approved, 2026-12-30)
 

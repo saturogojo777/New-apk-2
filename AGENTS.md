@@ -106,3 +106,4 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 | 2026-12-30 | Home = 3 cards; 4 screens total. |
 | 2026-12-30 | Saved Files keeps app-folder copy + gallery copy. |
 | 2026-12-30 | Signature white background stays in v1. |
+| 2026-12-30 | **Task 1 done:** Expo scaffold + 4 screens (3 placeholders) + GitHub Actions debug-APK workflow (artifact `photo-size-fixer-debug-apk`). CI is part of Task 1, not a later step. No photo/signature logic yet. |
