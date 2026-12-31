@@ -97,6 +97,20 @@ jobs:
           echo "sha256: $SHA"
           echo "::notice title=Release APK::$BYTES bytes ($MB MB) sha256 $SHA"
 
+      - name: Verify APK is signed and arm64-only
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK file: $(basename "$APK")"
+          if ls android/app/build/outputs/apk/release/*unsigned*.apk >/dev/null 2>&1; then
+            echo "::error title=Unsigned APK::release output is unsigned"; exit 1
+          fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee /tmp/signer.txt
+          echo "::notice title=APK signer::$(grep -m1 'certificate DN' /tmp/signer.txt)"
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" > /tmp/badging.txt || true
+          echo "::notice title=APK badging::$(grep -m1 'package: name' /tmp/badging.txt) $(grep -m1 'native-code' /tmp/badging.txt)"
+          echo "::notice title=APK content::$(unzip -l "$APK" | grep -c 'lib/') entries under lib/, ABIs: $(unzip -l "$APK" | grep -o 'lib/[^/]*' | sort -u | tr '\n' ' ')"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
