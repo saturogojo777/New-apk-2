@@ -136,8 +136,16 @@ jobs:
           echo "== badging =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|sdkVersion:|targetSdkVersion:|native-code:" | tee /tmp/d-badging.txt
           echo "== signature schemes =="
+          # apksig only checks the JAR (v1) signature when the lowest API level being
+          # checked is below 24, so the default run reports v1 false for a minSdk-24 APK
+          # even when the JAR signature is present. Check both ranges.
           "$BT/apksigner" verify --verbose --print-certs "$APK" > /tmp/d-sig.txt 2>&1 || true
           grep -E "Verified using|Number of signers|certificate DN" /tmp/d-sig.txt || tail -5 /tmp/d-sig.txt
+          echo "== signature schemes (checking down to API 23, so v1 is really verified) =="
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 "$APK" > /tmp/d-sig23.txt 2>&1 || true
+          grep -E "Verified using|Number of signers|certificate DN" /tmp/d-sig23.txt || tail -5 /tmp/d-sig23.txt
+          echo "== JAR signature files inside the APK =="
+          unzip -l "$APK" | grep -E 'META-INF/.*\.(SF|RSA|DSA|EC)' || echo "no META-INF signature files"
           echo "== zipalign (4-byte + page alignment) =="
           if "$BT/zipalign" -c -p -v 4 "$APK" > /tmp/d-align.txt 2>&1; then
             echo "zipalign: OK"
@@ -157,17 +165,22 @@ jobs:
           echo "== minSdk/targetSdk from manifest =="
           grep -m2 -E "minSdkVersion|targetSdkVersion" /tmp/d-manifest.txt || true
           echo "::notice title=APK badging::$(paste -sd' ' /tmp/d-badging.txt)"
-          echo "::notice title=Signature schemes::$(grep -E 'Verified using' /tmp/d-sig.txt | paste -sd', ')"
+          echo "::notice title=Signature schemes (default minSdk)::$(grep -E 'Verified using' /tmp/d-sig.txt | paste -sd', ')"
+          echo "::notice title=Signature schemes (checked down to API 23)::$(grep -E 'Verified using' /tmp/d-sig23.txt | paste -sd', ')"
+          echo "::notice title=JAR signature files::$(unzip -l "$APK" | grep -E 'META-INF/.*\.(SF|RSA|DSA|EC)' | awk '{print $4}' | paste -sd' ' || true)"
           echo "::notice title=extractNativeLibs::$(grep -i -m1 'extractNativeLibs' /tmp/d-manifest.txt || echo 'not present')"
           echo "::notice title=zipalign::$(z=$(cat /tmp/d-align.txt); if grep -qi 'Verification succes' /tmp/d-align.txt; then echo OK; else echo CHECK; fi)"
 
       - name: Verify APK is signed (v1 + v2) and has both ABIs
         run: |
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          grep -q "Verified using v1 scheme (JAR signing): true" /tmp/d-sig.txt || {
-            echo "::error title=v1 signature missing::APK has no JAR (v1) signature"; exit 1; }
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/d-sig.txt || {
-            echo "::error title=v2 signature missing::APK has no v2 signature"; exit 1; }
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          # Verify down to API 23: only then does apksig actually validate the JAR (v1) signature.
+          "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 23 "$APK" > /tmp/v-sig23.txt 2>&1 || true
+          grep -q "Verified using v1 scheme (JAR signing): true" /tmp/v-sig23.txt || {
+            echo "::error title=v1 signature missing::APK has no valid JAR (v1) signature: $(tail -3 /tmp/v-sig23.txt | tr '\n' '|')"; exit 1; }
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/v-sig23.txt || {
+            echo "::error title=v2 signature missing::APK has no v2 signature: $(tail -3 /tmp/v-sig23.txt | tr '\n' '|')"; exit 1; }
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/' || {
             echo "::error title=32-bit libs missing::armeabi-v7a not packaged"; exit 1; }
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/' || {
@@ -176,7 +189,6 @@ jobs:
           if ls android/app/build/outputs/apk/release/*unsigned*.apk >/dev/null 2>&1; then
             echo "::error title=Unsigned APK::release output is unsigned"; exit 1
           fi
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
           "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee /tmp/signer.txt
           echo "::notice title=APK signer::$(grep -m1 'certificate DN' /tmp/signer.txt)"
           "$BUILD_TOOLS/aapt2" dump badging "$APK" > /tmp/badging.txt || true
