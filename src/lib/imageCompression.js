@@ -30,6 +30,83 @@ function deleteQuietly(uri) {
   }
 }
 
+/** Deletes a temporary cache file created by `cropToPreset`. Never throws. */
+export function removeTempFile(uri) {
+  if (!uri) return;
+  deleteQuietly(uri);
+}
+
+/**
+ * Crop rectangle (in source pixels) that gives the preset's aspect ratio, centred on
+ * the source image. Returns null when the source already has that ratio.
+ */
+export function centerCropRect(sourceWidth, sourceHeight, preset) {
+  if (!sourceWidth || !sourceHeight) return null;
+
+  const targetAspect = preset.width / preset.height;
+  const sourceAspect = sourceWidth / sourceHeight;
+  if (Math.abs(sourceAspect - targetAspect) <= 0.01) return null;
+
+  if (sourceAspect > targetAspect) {
+    // Source is wider than the preset: trim the left and right edges.
+    const width = Math.max(1, Math.round(sourceHeight * targetAspect));
+    return {
+      originX: Math.max(0, Math.round((sourceWidth - width) / 2)),
+      originY: 0,
+      width,
+      height: sourceHeight,
+    };
+  }
+
+  // Source is taller than the preset: trim the top and bottom edges.
+  const height = Math.max(1, Math.round(sourceWidth / targetAspect));
+  return {
+    originX: 0,
+    originY: Math.max(0, Math.round((sourceHeight - height) / 2)),
+    width: sourceWidth,
+    height,
+  };
+}
+
+async function resolveSourceSize(sourceUri, fallback) {
+  if (fallback?.width && fallback?.height) {
+    return { width: fallback.width, height: fallback.height };
+  }
+  try {
+    const rendered = await ImageManipulator.manipulate(sourceUri).renderAsync();
+    if (rendered?.width && rendered?.height) {
+      return { width: rendered.width, height: rendered.height };
+    }
+  } catch {
+    // Unknown size - the caller falls back to a plain resize.
+  }
+  return null;
+}
+
+/**
+ * Re-crops an already-picked image to the preset's aspect ratio.
+ *
+ * Needed because changing the preset after picking must not throw the photo away:
+ * the photo is kept and cropped (centred) at save time instead of being squashed by
+ * the resize. Returns the URI to compress; `temp` is a cache file the caller should
+ * delete with `removeTempFile` after saving.
+ */
+export async function cropToPreset(sourceUri, preset, sourceSize) {
+  const size = await resolveSourceSize(sourceUri, sourceSize);
+  const rect = size ? centerCropRect(size.width, size.height, preset) : null;
+  if (!rect) return { uri: sourceUri, cropped: false, temp: null };
+
+  try {
+    const context = ImageManipulator.manipulate(sourceUri).crop(rect);
+    const rendered = await context.renderAsync();
+    const saved = await rendered.saveAsync({ compress: 1, format: SaveFormat.JPEG });
+    return { uri: saved.uri, cropped: true, temp: saved.uri };
+  } catch {
+    // A crop that the native side refuses must not break saving.
+    return { uri: sourceUri, cropped: false, temp: null };
+  }
+}
+
 async function encodeJpeg(sourceUri, width, height, quality, maxSourceWidth) {
   const context = ImageManipulator.manipulate(sourceUri, { maxWidth: maxSourceWidth })
     .resize({ width, height });

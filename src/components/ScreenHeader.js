@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '../theme';
 
-export default function ScreenHeader({ title, onBack }) {
+export default function ScreenHeader({ title, onBack, backLabel = 'Back' }) {
   return (
     <View style={styles.header}>
       <Pressable
@@ -12,7 +12,7 @@ export default function ScreenHeader({ title, onBack }) {
         hitSlop={spacing.sm}
         style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
       >
-        <Text style={styles.backLabel}>Back</Text>
+        <Text style={styles.backLabel}>{backLabel}</Text>
       </Pressable>
       <Text style={styles.title}>{title}</Text>
     </View>

@@ -63,8 +63,7 @@ Exactly four screens, reachable from Home. No other screens in v1.
   | Preset | Output size |
   |---|---|
   | Passport | 35 × 45 mm (~413 × 531 px @300 DPI) |
-  | Square | 600 × 600 px |
-  | 2 × 2 inch | 600 × 600 px (2 in @300 DPI) |
+  | Square | 600 × 600 px (also covers 2 × 2 inch forms) |
 
   The crop box aspect ratio follows the chosen preset; exported resolution equals the preset's pixel size.
 - Step 3: **Crop** — draggable/zoomable crop box locked to the selected preset's aspect ratio.
@@ -92,7 +91,7 @@ Exactly four screens, reachable from Home. No other screens in v1.
 | # | Feature | Requirement |
 |---|---|---|
 | F1 | Pick photo from gallery | Opens Android photo picker; supports common JPEG/PNG images; cancel returns cleanly to the screen. |
-| F2 | Photo presets | Three presets: **Passport 35 × 45 mm**, **Square 600 × 600**, **2 × 2 inch**. User selects the preset **before** cropping; it drives the crop ratio and the exported pixel size. |
+| F2 | Photo presets | Two presets: **Passport 35 × 45 mm** and **Square 600 × 600** (the old *2 × 2 inch* preset was dropped in v1.0.2 — it exported the same 600 × 600 pixels, so it was a duplicate choice). User selects the preset **before** cropping; it drives the crop ratio and the exported pixel size. Changing the preset after picking keeps the photo and re-crops it (centred) at save time. |
 | F3 | Crop to preset size | Crop box fixed to the selected preset's aspect ratio; user pans/zooms the image inside it; exported image uses the preset's pixel dimensions. |
 | F4 | Compress under 300KB / 100KB / 50KB | User picks one target. App encodes the image and **loops quality/scale down until the encoded file is at or below the target**, then shows the achieved size. If the target is unreachable, the app reports the smallest size it could produce instead of silently saving a bigger file. |
 | F5 | Save (app folder + gallery) | Writes the final file to the app's private folder **and** to the device gallery (Pictures/PhotoSizeFixer) via a local media library module; requires the minimal Android storage permission for the target API level. |
@@ -133,7 +132,7 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 3. Tap Save.
 4. The app shows the saved size, and the file is **< 300 KB** when checked in a file manager / gallery details.
 5. Repeating with 100KB and 50KB also produces files under those limits.
-6. All three presets (Passport, Square, 2 × 2 inch) export at their stated pixel dimensions.
+6. Both presets (Passport, Square) export at their stated pixel dimensions.
 7. Signature flow: pick signature image → white background → 50KB → save → file in gallery is < 50 KB.
 8. Saved Files lists all of the above with correct sizes, and **still lists them after the gallery copies are deleted**.
 
@@ -171,7 +170,8 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 5. **Done — Task 3 (Signature Editor):** pick with 3:1 crop → offline white background via `@shopify/react-native-skia` (grayscale + levels stretch: luminance < 0.35 → black, > 0.75 → pure white, transparent pixels composited over white) → export 600×200 JPEG → before/after preview → target 50KB (default) / 100KB / 300KB → **reuses the Task 2 compression loop unchanged** → app folder + gallery + index record with `type: "Signature"`.
 6. **Done — Task 4 (Saved Files):** reads `index.json` on open, newest first; thumbnail from the app-folder copy, type + preset/dimensions, KB (real file size when present) and date/time; empty state "No saved files yet."; tap opens a full-size view in the same screen (Back to list, Share via `expo-sharing`, Delete with confirmation); delete removes the app-folder file, the `index.json` record and the gallery asset by `galleryAssetId`, and still removes the entry if the gallery delete fails; a record whose file is gone is shown as missing and can be removed without crashing.
 7. **Done — Task 5 (release APK):** workflow builds `assembleRelease` (arm64-v8a, minify + shrink resources, Skia keep rules, Gradle cache), signed with the debug keystore for personal installs, artifact `photo-size-fixer-release-apk`; app icon (blue / white photo frame / "KB") and adaptive icon added; version 1.0.0, versionCode 2; Saved Files now stays silent when a gallery asset was already deleted by the user.
-8. **Done — Task 6 (install fix, v1.0.1):** the v1.0.0 APK was **v2-signature-only with `extractNativeLibs=false`** (AGP disables JAR/v1 signing when `minSdk = 24`), which OPPO/ColorOS rejects as "package appears to be invalid". Fixed by `extractNativeLibs=true` (legacy native-lib packaging) and **arm64-v8a + armeabi-v7a** via `plugins/withReleaseBuildConfig.js`, plus a CI step that re-signs the APK with `apksigner` for **v1 + v2** (AGP 9 emits only v2 when minSdk is 24). Verification must run `apksigner verify --min-sdk-version 23`, because apksig skips the JAR (v1) check at minSdk 24 and reports v1 false even when the signature is present. `versionCode 3` / `1.0.1`; minify stays on. Releases are now **create-once/immutable** in CI (v1.0.0 is frozen; v1.0.1 published separately).
+8. **Done — Task 7 (save fixes, v1.0.2):** the device test showed a 0-byte gallery copy and a 0KB banner. Root cause: `File.copy()` in expo-file-system is an async native function and was not awaited, so the size was measured mid-write and the media library was given an incomplete file. Fixed by awaiting the copy, re-reading the size from disk, verifying the gallery asset and deleting empty ones. Also in v1.0.2: preset change keeps the photo (re-cropped at save), duplicate 2 × 2 inch preset removed, shorter photo preview, Saved Files back control moved into the fixed header, banner reads "Saved - 46KB (under 300KB limit)".
+9. **Done — Task 6 (install fix, v1.0.1):** the v1.0.0 APK was **v2-signature-only with `extractNativeLibs=false`** (AGP disables JAR/v1 signing when `minSdk = 24`), which OPPO/ColorOS rejects as "package appears to be invalid". Fixed by `extractNativeLibs=true` (legacy native-lib packaging) and **arm64-v8a + armeabi-v7a** via `plugins/withReleaseBuildConfig.js`, plus a CI step that re-signs the APK with `apksigner` for **v1 + v2** (AGP 9 emits only v2 when minSdk is 24). Verification must run `apksigner verify --min-sdk-version 23`, because apksig skips the JAR (v1) check at minSdk 24 and reports v1 false even when the signature is present. `versionCode 3` / `1.0.1`; minify stays on. Releases are now **create-once/immutable** in CI (v1.0.0 is frozen; v1.0.1 published separately).
 8. **Pending — device test:** install the release APK and run the §8 success check on a real phone (photo 300KB, signature 50KB, Saved Files, Share, Delete).
 
 ## 12. Resolved decisions (owner-approved, 2026-12-30)
@@ -180,7 +180,7 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 |---|---|
 | Photo background (white/blue/red) | **Removed from v1 entirely** — no feature, no UI promise. Not feasible without segmentation. Show tip: "Use a photo with a plain background." v2 may use free on-device ML Kit segmentation. |
 | UI language | **English only.** No Urdu, no Roman Urdu labels in v1. |
-| Photo presets | **Passport 35 × 45 mm, Square 600 × 600, 2 × 2 inch.** User selects the preset before crop — not passport-only. |
+| Photo presets | **Passport 35 × 45 mm, Square 600 × 600.** (2 × 2 inch removed in v1.0.2 — identical 600 × 600 output.) User selects the preset before crop — not passport-only. |
 | Home | **3 cards:** Photo Editor, Signature Editor, Saved Files. **4 screens total** including Home. |
 | Saved Files storage | Keep a **copy inside the app folder plus the gallery copy**, so the list survives gallery deletion. |
 | Signature white background | **Stays in v1** — achievable without AI, unlike photo background replacement. |

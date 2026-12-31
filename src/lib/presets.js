@@ -1,4 +1,6 @@
 // Photo presets for v1 (owner-approved). Pixel sizes are the exact export sizes.
+// The old "2 x 2 inch" preset was dropped in v1.0.2: it exported the same 600 x 600
+// pixels as "Square", so it was a duplicate choice with no effect on the result.
 export const PRESETS = [
   {
     key: 'passport',
@@ -10,13 +12,6 @@ export const PRESETS = [
   {
     key: 'square',
     label: 'Square',
-    detail: '600 x 600',
-    width: 600,
-    height: 600,
-  },
-  {
-    key: '2x2',
-    label: '2 x 2 inch',
     detail: '600 x 600',
     width: 600,
     height: 600,

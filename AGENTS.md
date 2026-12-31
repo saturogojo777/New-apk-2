@@ -46,7 +46,7 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 
 **v1 features — only these:**
 - Pick photo from gallery
-- Photo presets: **Passport 35 × 45 mm, Square 600 × 600, 2 × 2 inch** — user selects the preset **before** crop
+- Photo presets: **Passport 35 × 45 mm, Square 600 × 600** — user selects the preset **before** crop (2 × 2 inch removed in v1.0.2: same 600 × 600 output)
 - Crop to the selected preset
 - Compress under 300KB / 100KB / 50KB
 - Save to **app folder + gallery**
@@ -106,6 +106,7 @@ Read this file and `PRD.md` before doing anything. This file exists so future ch
 | 2026-12-30 | Home = 3 cards; 4 screens total. |
 | 2026-12-30 | Saved Files keeps app-folder copy + gallery copy. |
 | 2026-12-30 | Signature white background stays in v1. |
+| 2026-12-31 | **Task 7 done (v1.0.2 save fixes):** device test on Oppo A96 found a 0-byte gallery copy and a "0KB" banner. Root cause: `File.copy()` from expo-file-system is an **async** native function (`AsyncFunction("copy")`), and `copyIntoAppFolder` never awaited it — the size was read while the file was still being written and the media library was handed the incomplete file. Now: `copyIntoAppFolder` is `async`, awaits the copy, re-reads the size from disk and throws on a 0-byte write; the gallery asset is created only after that and is verified (`Asset.getInfo`/size) with empty assets deleted; banners show real sizes. Also: preset change keeps the photo and re-crops it (`cropToPreset`), `2 × 2 inch` preset removed (duplicate of Square), photo preview capped at ~30% of the window height so Save stays visible, and the Saved Files detail back control moved into the fixed header. **No new libraries, no new features.** |
 | 2026-12-31 | **Task 6 done (v1.0.1 install fix):** v1.0.0 was v2-only signed (AGP drops v1 when minSdk 24) + `extractNativeLibs=false` → OPPO/ColorOS "package appears to be invalid". Now: extractNativeLibs=true, arm64-v8a + armeabi-v7a, versionCode 3, and a CI `apksigner` re-sign step for v1+v2 (AGP 9 drops v1 at minSdk 24). **Gate v1 on `apksigner verify --min-sdk-version 23`** — plain `--verbose` reports v1 false at minSdk 24 even when signed. **Releases are create-once — never overwrite an existing release tag.** |
 | 2026-12-30 | **Task 5 done:** v1 feature complete. Release APK pipeline (`assembleRelease`, arm64-v8a only, minify + shrink resources with Skia keep rules via `plugins/withReleaseBuildConfig.js`, Gradle cache, artifact `photo-size-fixer-release-apk`), **signed with the debug keystore for personal installs only — not for Play Store**, icon + adaptive icon from `scripts/generate-icons.py`, version 1.0.0 / versionCode 2, gallery-already-deleted now silent. **Device test still pending.** |
 | 2026-12-30 | **Task 4 done:** Saved Files screen (index.json read newest first, thumbnails from app folder, detail view with Share/Delete, confirmation before delete, missing-file handling). New library: `expo-sharing@58.0.25` — the only addition allowed. Home / Photo Editor / Signature Editor untouched. |

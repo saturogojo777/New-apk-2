@@ -103,8 +103,12 @@ export default function SignatureEditorScreen({ onBack }) {
       // Same compression loop as the Photo Editor — not reimplemented here.
       const compressed = await compressToTarget(processed.uri, SIGNATURE_SIZE, targetBytes);
       const fileName = buildFileName('signature', `${SIGNATURE_SIZE.width}x${SIGNATURE_SIZE.height}`);
-      const appFile = copyIntoAppFolder(compressed.uri, fileName);
-      const savedBytes = appFile.size;
+      // copyIntoAppFolder awaits the write (File.copy is async) and returns the real size.
+      const { file: appFile, bytes: savedBytes } = await copyIntoAppFolder(
+        compressed.uri,
+        fileName
+      );
+      // The gallery asset is created only after the file is complete on disk.
       const gallery = await saveToGallery(appFile.uri);
 
       await addSavedRecord({
@@ -240,7 +244,9 @@ export default function SignatureEditorScreen({ onBack }) {
                 result.metTarget ? styles.resultTitleOk : styles.resultTitleWarn,
               ]}
             >
-              {`Saved - ${bytesToKb(result.bytes)}KB (target ${result.targetKb}KB)`}
+              {result.metTarget
+                ? `Saved - ${bytesToKb(result.bytes)}KB (under ${result.targetKb}KB limit)`
+                : `Saved - ${bytesToKb(result.bytes)}KB (target ${result.targetKb}KB not reached)`}
             </Text>
             <Text style={styles.resultLine}>
               {result.reduced
@@ -257,7 +263,9 @@ export default function SignatureEditorScreen({ onBack }) {
                 ? 'Gallery copy: Pictures/PhotoSizeFixer'
                 : result.gallery.reason === 'permission'
                   ? 'Gallery copy skipped - gallery permission not granted. The file is still saved in the app.'
-                  : 'Gallery copy skipped - the gallery could not be written to. The file is still saved in the app.'}
+                  : result.gallery.reason === 'empty'
+                    ? 'Gallery copy skipped - the gallery stored an empty file, so it was removed. The file is still saved in the app.'
+                    : 'Gallery copy skipped - the gallery could not be written to. The file is still saved in the app.'}
             </Text>
             <Text style={styles.resultFile}>{`File: ${result.fileName}`}</Text>
           </View>

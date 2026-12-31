@@ -20,10 +20,11 @@ env:
   REACT_NATIVE_ARCHITECTURES: 'arm64-v8a,armeabi-v7a'
   RELEASE_NOTES: |
     Photo resize to 300KB / 100KB / 50KB, signature white background, works fully offline.
-    - Photo editor: Passport / Square / 2x2 inch presets with a hard file-size target
+    - Photo editor: Passport / Square presets with a hard file-size target
     - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
     - Saved Files: view, share and delete what the app saved
     - No login, no ads, no internet needed
+    - v1.0.2 fixes: gallery copy is written and checked before the album entry is created (no more 0-byte gallery photos), the banner shows the real saved size, changing the preset keeps the photo, shorter photo preview keeps Save on screen, duplicate 2x2 inch preset removed
     - v1.0.1 fix: adds the v1 (JAR) signature and 32-bit native libs so the APK installs on OPPO/ColorOS phones
     - Android arm64 + armeabi-v7a, signed with the Android debug key - personal sideloading only
 
@@ -206,8 +207,8 @@ jobs:
       - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v1.0.1
-          ASSET_NAME: PhotoSizeFixer-v1.0.1.apk
+          RELEASE_TAG: v1.0.2
+          ASSET_NAME: PhotoSizeFixer-v1.0.2.apk
         run: |
           # Releases are immutable: if the tag already exists, leave it exactly as it is.
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

@@ -96,27 +96,21 @@ export default function SavedFilesScreen({ onBack }) {
   }
 
   if (selected) {
+    const backToList = () => {
+      setSelected(null);
+      setFeedback(null);
+    };
+
     return (
       <View style={styles.screen}>
+        {/* The back control lives in the fixed header, not in the scrolling content,
+            so it can no longer scroll out of view or be clipped at the top. */}
         <ScreenHeader
-          title="Saved Files"
-          onBack={() => {
-            setSelected(null);
-            setFeedback(null);
-          }}
+          title={selected.exists ? describeItem(selected) : 'File missing'}
+          backLabel="Back to list"
+          onBack={backToList}
         />
         <ScrollView contentContainerStyle={styles.content}>
-          <Pressable
-            onPress={() => {
-              setSelected(null);
-              setFeedback(null);
-            }}
-            accessibilityRole="button"
-            style={styles.backToList}
-          >
-            <Text style={styles.backToListText}>Back to list</Text>
-          </Pressable>
-
           {selected.exists ? (
             <Image
               source={{ uri: selected.appPath }}
@@ -321,15 +315,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: colors.textMuted,
     paddingHorizontal: spacing.xs,
-  },
-  backToList: {
-    alignSelf: 'flex-start',
-    paddingVertical: spacing.xs,
-  },
-  backToListText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.primary,
   },
   fullImage: {
     width: '100%',

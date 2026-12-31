@@ -7,13 +7,20 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
 import { addSavedRecord, buildFileName, copyIntoAppFolder } from '../lib/fileStorage';
 import { saveToGallery } from '../lib/gallery';
-import { bytesToKb, compressToTarget, targetToBytes } from '../lib/imageCompression';
+import {
+  bytesToKb,
+  compressToTarget,
+  cropToPreset,
+  removeTempFile,
+  targetToBytes,
+} from '../lib/imageCompression';
 import { DEFAULT_PRESET_KEY, PRESETS, getPreset } from '../lib/presets';
 import { colors, radius, spacing } from '../theme';
 
@@ -49,20 +56,22 @@ export default function PhotoEditorScreen({ onBack }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
   const preset = getPreset(presetKey);
 
   function handlePresetChange(nextKey) {
     if (busy || nextKey === presetKey) return;
+    const nextPreset = getPreset(nextKey);
     setPresetKey(nextKey);
     setResult(null);
     setError(null);
-    if (picked) {
-      setPicked(null);
-      setNotice('Size changed. Pick the photo again so it crops to the new size.');
-    } else {
-      setNotice(null);
-    }
+    // The photo is kept: it is re-cropped to the new size when saving.
+    setNotice(
+      picked
+        ? `Size changed to ${nextPreset.label} (${nextPreset.width} x ${nextPreset.height} px). Your photo is kept - it will be re-cropped to this size, so the edges may be trimmed.`
+        : null
+    );
   }
 
   async function handlePick() {
@@ -91,14 +100,23 @@ export default function PhotoEditorScreen({ onBack }) {
     setError(null);
     setResult(null);
 
+    let cropped = null;
     try {
       const targetBytes = targetToBytes(targetKb);
-      const compressed = await compressToTarget(picked.uri, preset, targetBytes);
+      // Re-crop to the currently selected preset (no-op when the photo already has
+      // that aspect ratio), so a preset change never squashes or discards the photo.
+      cropped = await cropToPreset(picked.uri, preset, {
+        width: picked.width,
+        height: picked.height,
+      });
+      const compressed = await compressToTarget(cropped.uri, preset, targetBytes);
       const fileName = buildFileName('photo', preset.key);
-      const appFile = copyIntoAppFolder(compressed.uri, fileName);
-
-      // Measure the file that was actually written, not the intermediate one.
-      const savedBytes = appFile.size;
+      // copyIntoAppFolder awaits the write and returns the size read back from disk.
+      const { file: appFile, bytes: savedBytes } = await copyIntoAppFolder(
+        compressed.uri,
+        fileName
+      );
+      // The gallery asset is created only after the file is complete on disk.
       const gallery = await saveToGallery(appFile.uri);
 
       await addSavedRecord({
@@ -123,14 +141,27 @@ export default function PhotoEditorScreen({ onBack }) {
         width: compressed.width,
         height: compressed.height,
         reduced: compressed.width !== preset.width || compressed.height !== preset.height,
+        cropped: cropped.cropped,
         metTarget: savedBytes <= targetBytes,
         gallery,
       });
     } catch (saveError) {
       setError(`Could not save the photo. ${String(saveError?.message ?? saveError)}`);
     } finally {
+      removeTempFile(cropped?.temp);
       setBusy(false);
     }
+  }
+
+  // Cap the preview so the target-size row and the Save button stay on screen.
+  const previewMaxHeight = Math.max(160, Math.min(260, Math.round(windowHeight * 0.3)));
+  const previewFullWidth = Math.max(120, windowWidth - spacing.md * 2);
+  const presetAspect = preset.width / preset.height;
+  let previewHeight = previewFullWidth / presetAspect;
+  let previewWidth = previewFullWidth;
+  if (previewHeight > previewMaxHeight) {
+    previewHeight = previewMaxHeight;
+    previewWidth = Math.round(previewHeight * presetAspect);
   }
 
   const disabled = busy;
@@ -171,7 +202,7 @@ export default function PhotoEditorScreen({ onBack }) {
           <View style={styles.previewWrap}>
             <Image
               source={{ uri: picked.uri }}
-              style={[styles.preview, { aspectRatio: preset.width / preset.height }]}
+              style={[styles.preview, { width: previewWidth, height: previewHeight }]}
               resizeMode="cover"
               accessibilityLabel="Cropped photo preview"
             />
@@ -224,7 +255,9 @@ export default function PhotoEditorScreen({ onBack }) {
         {result ? (
           <View style={[styles.resultCard, result.metTarget ? styles.resultOk : styles.resultWarn]}>
             <Text style={[styles.resultTitle, result.metTarget ? styles.resultTitleOk : styles.resultTitleWarn]}>
-              {`Saved - ${bytesToKb(result.bytes)}KB (target ${result.targetKb}KB)`}
+              {result.metTarget
+                ? `Saved - ${bytesToKb(result.bytes)}KB (under ${result.targetKb}KB limit)`
+                : `Saved - ${bytesToKb(result.bytes)}KB (target ${result.targetKb}KB not reached)`}
             </Text>
             <Text style={styles.resultLine}>
               {result.reduced
@@ -241,8 +274,15 @@ export default function PhotoEditorScreen({ onBack }) {
                 ? 'Gallery copy: Pictures/PhotoSizeFixer'
                 : result.gallery.reason === 'permission'
                   ? 'Gallery copy skipped - gallery permission not granted. The file is still saved in the app.'
-                  : 'Gallery copy skipped - the gallery could not be written to. The file is still saved in the app.'}
+                  : result.gallery.reason === 'empty'
+                    ? 'Gallery copy skipped - the gallery stored an empty file, so it was removed. The file is still saved in the app.'
+                    : 'Gallery copy skipped - the gallery could not be written to. The file is still saved in the app.'}
             </Text>
+            {result.cropped ? (
+              <Text style={styles.resultLine}>
+                {`Cropped to the ${preset.label} shape before saving.`}
+              </Text>
+            ) : null}
             <Text style={styles.resultFile}>{`File: ${result.fileName}`}</Text>
           </View>
         ) : null}
@@ -335,7 +375,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   preview: {
-    width: '100%',
     borderRadius: radius.card,
     backgroundColor: colors.surface,
     borderWidth: 1,
