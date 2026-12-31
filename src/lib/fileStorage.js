@@ -30,9 +30,13 @@ export function copyIntoAppFolder(sourceUri, fileName) {
   return destination;
 }
 
-/** Minimal local index for the Saved Files screen (built in a later task). */
+function getIndexFile() {
+  return new File(getAppFolder(), INDEX_FILE_NAME);
+}
+
+/** Local index of everything this app has saved (used by the Saved Files screen). */
 export async function readSavedRecords() {
-  const indexFile = new File(getAppFolder(), INDEX_FILE_NAME);
+  const indexFile = getIndexFile();
   if (!indexFile.exists) return [];
   try {
     const parsed = JSON.parse(await indexFile.text());
@@ -42,12 +46,31 @@ export async function readSavedRecords() {
   }
 }
 
-export async function addSavedRecord(record) {
-  const records = await readSavedRecords();
-  const nextRecords = [record, ...records];
-  const indexFile = new File(getAppFolder(), INDEX_FILE_NAME);
+async function writeSavedRecords(records) {
+  const indexFile = getIndexFile();
   if (indexFile.exists) indexFile.delete();
   indexFile.create({ intermediates: true });
-  await indexFile.write(JSON.stringify(nextRecords, null, 2));
-  return nextRecords;
+  await indexFile.write(JSON.stringify(records, null, 2));
+  return records;
+}
+
+export async function addSavedRecord(record) {
+  const records = await readSavedRecords();
+  return writeSavedRecords([record, ...records]);
+}
+
+/** Drops one index record. Never throws for an already-missing id. */
+export async function removeSavedRecord(id) {
+  const records = await readSavedRecords();
+  return writeSavedRecords(records.filter((record) => record.id !== id));
+}
+
+/** Returns the app-folder File for a record path without throwing if it is gone. */
+export function getAppFile(uri) {
+  if (!uri) return null;
+  try {
+    return new File(uri);
+  } catch {
+    return null;
+  }
 }
