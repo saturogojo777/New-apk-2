@@ -83,7 +83,7 @@ export default function SavedFilesScreen({ onBack }) {
       const outcome = await deleteSavedFile(item);
       await refresh();
       setSelected(null);
-      if (item.galleryAssetId && !outcome.galleryDeleted) {
+      if (item.galleryAssetId && !outcome.galleryDeleted && !outcome.galleryAlreadyGone) {
         setFeedback('Removed from the list, but the gallery copy could not be deleted.');
       } else {
         setFeedback(item.exists ? 'File deleted.' : 'Entry removed.');

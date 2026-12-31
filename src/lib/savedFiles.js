@@ -99,6 +99,35 @@ export async function shareSavedFile(uri) {
 }
 
 /**
+ * Deletes one gallery asset.
+ *
+ * If the user already deleted the photo from their gallery, the asset no longer
+ * resolves and we treat that as "already gone" instead of an error, so the Saved
+ * Files screen stays quiet about it.
+ */
+async function deleteGalleryAsset(assetId) {
+  const asset = new Asset(assetId);
+
+  let stillExists = true;
+  try {
+    await asset.getInfo();
+  } catch {
+    stillExists = false;
+  }
+
+  if (!stillExists) {
+    return { deleted: false, alreadyGone: true, error: null };
+  }
+
+  try {
+    await asset.delete();
+    return { deleted: true, alreadyGone: false, error: null };
+  } catch (error) {
+    return { deleted: false, alreadyGone: false, error: String(error?.message ?? error) };
+  }
+}
+
+/**
  * Deletes the app-folder file, the gallery copy (if one was recorded) and the
  * index record. A gallery failure never blocks removing the entry from the list.
  */
@@ -106,12 +135,10 @@ export async function deleteSavedFile(item) {
   const outcome = { galleryDeleted: false, galleryError: null, appFileRemoved: false };
 
   if (item.galleryAssetId) {
-    try {
-      await new Asset(item.galleryAssetId).delete();
-      outcome.galleryDeleted = true;
-    } catch (error) {
-      outcome.galleryError = String(error?.message ?? error);
-    }
+    const gallery = await deleteGalleryAsset(item.galleryAssetId);
+    outcome.galleryDeleted = gallery.deleted;
+    outcome.galleryAlreadyGone = gallery.alreadyGone;
+    outcome.galleryError = gallery.error;
   }
 
   try {

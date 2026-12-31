@@ -6,7 +6,7 @@
 | Platform | Android (APK) |
 | Tech | React Native with Expo (prebuild / EAS-free local Gradle build) |
 | Build | GitHub Actions → `assembleRelease`/`assembleDebug` → APK artifact |
-| Status | v1 scope locked (rev. 2 — owner decisions applied), awaiting Task 1 go-ahead |
+| Status | **v1 feature complete** — all four screens built, release APK pipeline done, **device test pending** |
 | Owner | Repo owner |
 
 ---
@@ -144,6 +144,8 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 - Only free/open-source libraries. No paid APIs, no keys, no `.env` secrets.
 - Works offline: no runtime network calls in app code.
 - Keep the dependency list minimal; every added package must serve a feature above.
+- **Release APK (Task 5):** `assembleRelease`, **arm64-v8a only** (`-PreactNativeArchitectures=arm64-v8a`), minify + resource shrinking on with ProGuard keep rules for Skia, Gradle cache in CI, artifact **`photo-size-fixer-release-apk`**.
+- **Signing (Task 5):** signed with the **Android debug keystore** — for personal sideloading only. No secrets in the repo, no Play Store signing yet. A real upload key must replace it before any store release.
 
 ## 10. Risks & mitigations
 
@@ -168,7 +170,8 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 4. **Done — Task 2 (Photo Editor end to end):** preset (Passport 413×531 / Square 600×600 / 2×2 inch 600×600) → in-picker crop via `expo-image-picker` → exact-pixel resize via `expo-image-manipulator` → compression loop (JPEG quality 0.9 → 0.1 in 0.1 steps, real bytes checked on disk, then 10% dimension steps) → copy to app folder + `Pictures/PhotoSizeFixer` gallery album (`expo-media-library`, permission asked only on save) → local index record written for the Saved Files task. **KB = 1000 bytes**, so a 300KB target is ≤ 300,000 bytes and stays "under 300KB" in any file manager.
 5. **Done — Task 3 (Signature Editor):** pick with 3:1 crop → offline white background via `@shopify/react-native-skia` (grayscale + levels stretch: luminance < 0.35 → black, > 0.75 → pure white, transparent pixels composited over white) → export 600×200 JPEG → before/after preview → target 50KB (default) / 100KB / 300KB → **reuses the Task 2 compression loop unchanged** → app folder + gallery + index record with `type: "Signature"`.
 6. **Done — Task 4 (Saved Files):** reads `index.json` on open, newest first; thumbnail from the app-folder copy, type + preset/dimensions, KB (real file size when present) and date/time; empty state "No saved files yet."; tap opens a full-size view in the same screen (Back to list, Share via `expo-sharing`, Delete with confirmation); delete removes the app-folder file, the `index.json` record and the gallery asset by `galleryAssetId`, and still removes the entry if the gallery delete fails; a record whose file is gone is shown as missing and can be removed without crashing.
-7. Verify install + §8 success check on a real device; later switch CI to a signed release APK.
+7. **Done — Task 5 (release APK):** workflow builds `assembleRelease` (arm64-v8a, minify + shrink resources, Skia keep rules, Gradle cache), signed with the debug keystore for personal installs, artifact `photo-size-fixer-release-apk`; app icon (blue / white photo frame / "KB") and adaptive icon added; version 1.0.0, versionCode 2; Saved Files now stays silent when a gallery asset was already deleted by the user.
+8. **Pending — device test:** install the release APK and run the §8 success check on a real phone (photo 300KB, signature 50KB, Saved Files, Share, Delete).
 
 ## 12. Resolved decisions (owner-approved, 2026-12-30)
 
