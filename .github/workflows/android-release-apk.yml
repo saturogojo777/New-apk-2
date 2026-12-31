@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -118,6 +118,31 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" PhotoSizeFixer-v1.0.0.apk
+          NOTES="Photo resize to 300KB / 100KB / 50KB, signature white background, works fully offline.
+          - Photo editor: Passport / Square / 2x2 inch presets with a hard file-size target
+          - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
+          - Saved Files: view, share and delete what the app saved
+          - No login, no ads, no internet needed
+          - Android arm64, signed with the Android debug key - personal sideloading only"
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v1.0.0 already exists"
+          else
+            gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" \
+              --title "Photo Size Fixer Pakistan v1.0.0" \
+              --target "$GITHUB_SHA" \
+              --notes "$NOTES"
+          fi
+          gh release upload v1.0.0 PhotoSizeFixer-v1.0.0.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json url,assets \
+            -q '.url, (.assets[] | "asset: \(.name) | \(.size) bytes | \(.url)")' | tee /tmp/release.txt
+          echo "::notice title=Release asset::$(grep -m1 'asset:' /tmp/release.txt)"
 
       - name: Report failure details
         if: failure()
