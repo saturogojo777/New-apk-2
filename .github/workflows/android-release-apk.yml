@@ -94,6 +94,30 @@ jobs:
           -PreactNativeArchitectures=${{ env.REACT_NATIVE_ARCHITECTURES }}
           2>&1 | tee /tmp/gradle-build.log
 
+      - name: Add v1 (JAR) signature with apksigner
+        run: |
+          set -euo pipefail
+          # AGP 9 no longer emits a JAR (v1) signature when minSdk >= 24, and some
+          # ColorOS / OPPO installers reject v2-only APKs as "invalid". Re-sign the
+          # built APK with v1 + v2 using the same debug keystore the build used.
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          KS=android/app/debug.keystore
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          echo "apk: $APK"
+          echo "keystore: $KS"
+          echo "build-tools: $BT"
+          "$BT/zipalign" -p -f 4 "$APK" /tmp/aligned.apk
+          "$BT/apksigner" sign \
+            --ks "$KS" --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --v3-signing-enabled false --v4-signing-enabled false \
+            --out /tmp/signed.apk /tmp/aligned.apk
+          cp /tmp/signed.apk "$APK"
+          echo "--- re-signed APK ---"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apksigner-verify.txt
+
       - name: Report APK details
         run: |
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
