@@ -20,7 +20,7 @@ import {
   loadSavedFiles,
   shareSavedFile,
 } from '../lib/savedFiles';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadow, spacing, type } from '../theme';
 
 export default function SavedFilesScreen({ onBack }) {
   const [items, setItems] = useState([]);
@@ -229,7 +229,7 @@ export default function SavedFilesScreen({ onBack }) {
                 </Text>
                 {!item.exists ? <Text style={styles.rowMissing}>File missing</Text> : null}
               </View>
-              <Text style={styles.chevron}>{'>'}</Text>
+              <Text style={styles.chevron}>›</Text>
             </Pressable>
           )}
         />
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   listContent: {
     padding: spacing.md,
     paddingBottom: spacing.xl,
-    gap: spacing.sm,
+    gap: spacing.sm + 4,
   },
   emptyState: {
     flex: 1,
@@ -259,27 +259,26 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   emptyText: {
-    fontSize: 15,
+    fontSize: type.body,
     color: colors.textMuted,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.sm,
+    minHeight: 84,
+    padding: spacing.sm + 4,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
-    gap: spacing.sm,
+    ...shadow.card,
   },
   rowPressed: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primaryPressed,
   },
   thumbnail: {
     width: 64,
     height: 64,
-    borderRadius: radius.card,
-    backgroundColor: colors.background,
+    borderRadius: radius.tile,
+    backgroundColor: colors.surfaceMuted,
   },
   thumbnailMissing: {
     alignItems: 'center',
@@ -288,112 +287,120 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   thumbnailMissingText: {
-    fontSize: 11,
+    fontSize: type.small,
     color: colors.textMuted,
     textAlign: 'center',
   },
   rowText: {
     flex: 1,
+    marginLeft: spacing.sm + 4,
+    marginRight: spacing.sm,
   },
   rowTitle: {
-    fontSize: 15,
+    fontSize: type.cardTitle - 2,
     fontWeight: '600',
     color: colors.text,
   },
   rowMeta: {
-    marginTop: 2,
-    fontSize: 13,
+    marginTop: 3,
+    fontSize: type.meta,
     color: colors.textMuted,
   },
   rowMissing: {
     marginTop: 2,
-    fontSize: 13,
+    fontSize: type.meta,
     fontWeight: '600',
     color: colors.warning,
   },
   chevron: {
-    fontSize: 20,
+    fontSize: 26,
+    lineHeight: 28,
     color: colors.textMuted,
     paddingHorizontal: spacing.xs,
   },
   fullImage: {
     width: '100%',
     marginTop: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 16,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   missingBox: {
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: colors.warning,
+    borderColor: '#F2D9A8',
     backgroundColor: colors.warningSoft,
   },
   missingTitle: {
-    fontSize: 15,
+    fontSize: type.body,
     fontWeight: '700',
     color: colors.warning,
   },
   missingText: {
     marginTop: spacing.xs,
-    fontSize: 13,
+    fontSize: type.meta,
+    lineHeight: 19,
     color: colors.warning,
   },
   detailCard: {
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
     gap: spacing.xs,
+    ...shadow.card,
   },
   detailLine: {
     fontSize: 14,
+    lineHeight: 20,
     color: colors.text,
   },
   detailFile: {
     marginTop: spacing.xs,
-    fontSize: 12,
+    fontSize: type.small,
     color: colors.textMuted,
   },
   actionRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.sm + 4,
     marginTop: spacing.md,
   },
   secondaryButton: {
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.card,
-    borderWidth: 1,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
+    paddingVertical: spacing.sm + 6,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
   },
   secondaryButtonLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: type.body,
+    fontWeight: '700',
     color: colors.primary,
   },
   dangerButton: {
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.card,
-    borderWidth: 1,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
+    paddingVertical: spacing.sm + 6,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
     borderColor: colors.error,
     backgroundColor: colors.errorSoft,
   },
   dangerButtonLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: type.body,
+    fontWeight: '700',
     color: colors.error,
   },
   buttonPressed: {
-    opacity: 0.7,
+    opacity: 0.8,
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -405,9 +412,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   feedbackBanner: {
     marginHorizontal: spacing.md,
@@ -415,7 +421,8 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   feedbackText: {
-    fontSize: 13,
+    fontSize: type.meta,
+    lineHeight: 19,
     color: colors.text,
   },
 });

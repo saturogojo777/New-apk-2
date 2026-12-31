@@ -24,6 +24,7 @@ env:
     - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
     - Saved Files: view, share and delete what the app saved
     - No login, no ads, no internet needed
+    - v1.0.3: new clean white-and-blue interface (approved concept A) - same features, larger cards, larger text, icons on the home screen
     - v1.0.2 fixes: gallery copy is written and checked before the album entry is created (no more 0-byte gallery photos), the banner shows the real saved size, changing the preset keeps the photo, shorter photo preview keeps Save on screen, duplicate 2x2 inch preset removed
     - v1.0.1 fix: adds the v1 (JAR) signature and 32-bit native libs so the APK installs on OPPO/ColorOS phones
     - Android arm64 + armeabi-v7a, signed with the Android debug key - personal sideloading only
@@ -207,8 +208,8 @@ jobs:
       - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v1.0.2
-          ASSET_NAME: PhotoSizeFixer-v1.0.2.apk
+          RELEASE_TAG: v1.0.3
+          ASSET_NAME: PhotoSizeFixer-v1.0.3.apk
         run: |
           # Releases are immutable: if the tag already exists, leave it exactly as it is.
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

@@ -19,7 +19,7 @@ import {
   discardProcessed,
   processSignature,
 } from '../lib/signatureProcessing';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadow, spacing, type } from '../theme';
 
 const TARGETS_KB = [50, 100, 300];
 
@@ -292,17 +292,52 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    fontSize: 16,
+    marginBottom: spacing.sm + 2,
+    fontSize: type.sectionTitle,
     fontWeight: '700',
     color: colors.text,
   },
+  choiceRow: {
+    flexDirection: 'row',
+    gap: spacing.sm + 4,
+  },
+  choice: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 56,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  choiceSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  choicePressed: {
+    opacity: 0.75,
+  },
+  choiceDisabled: {
+    opacity: 0.5,
+  },
+  choiceLabel: {
+    fontSize: type.body,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  choiceLabelSelected: {
+    fontWeight: '700',
+    color: colors.primary,
+  },
   pickButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.card,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
+    paddingVertical: spacing.sm + 6,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
   },
@@ -310,26 +345,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   pickButtonLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: type.body,
+    fontWeight: '700',
     color: colors.primary,
   },
   previewRow: {
+    flexDirection: 'row',
+    gap: spacing.sm + 4,
     marginTop: spacing.md,
-    gap: spacing.md,
   },
   previewColumn: {
-    gap: spacing.xs,
+    flex: 1,
   },
   previewLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    marginBottom: spacing.xs + 2,
+    fontSize: type.meta,
     color: colors.textMuted,
   },
   preview: {
     width: '100%',
     aspectRatio: 3,
-    borderRadius: radius.card,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -337,69 +373,39 @@ const styles = StyleSheet.create({
   previewPlaceholder: {
     width: '100%',
     aspectRatio: 3,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceMuted,
   },
   previewPlaceholderText: {
-    fontSize: 13,
+    fontSize: type.small,
     color: colors.textMuted,
   },
   tip: {
     marginTop: spacing.md,
-    fontSize: 13,
+    fontSize: type.meta,
+    lineHeight: 19,
     color: colors.textMuted,
-  },
-  choiceRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  choice: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    minWidth: 88,
-  },
-  choiceSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  choicePressed: {
-    opacity: 0.7,
-  },
-  choiceDisabled: {
-    opacity: 0.5,
-  },
-  choiceLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  choiceLabelSelected: {
-    color: colors.primary,
   },
   saveButton: {
     marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.card,
-    backgroundColor: colors.primary,
+    minHeight: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+    ...shadow.button,
   },
   saveButtonPressed: {
-    opacity: 0.85,
+    opacity: 0.9,
   },
   saveButtonDisabled: {
-    backgroundColor: colors.textMuted,
-    opacity: 0.5,
+    backgroundColor: '#B9C6D8',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   saveButtonLabel: {
     fontSize: 17,
@@ -408,7 +414,7 @@ const styles = StyleSheet.create({
   },
   busyText: {
     marginTop: spacing.sm,
-    fontSize: 13,
+    fontSize: type.meta,
     color: colors.textMuted,
     textAlign: 'center',
   },
@@ -417,14 +423,15 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.card,
     borderWidth: 1,
+    ...shadow.card,
   },
   resultOk: {
     backgroundColor: colors.successSoft,
-    borderColor: colors.success,
+    borderColor: '#BFE3CE',
   },
   resultWarn: {
     backgroundColor: colors.warningSoft,
-    borderColor: colors.warning,
+    borderColor: '#F2D9A8',
   },
   resultTitle: {
     fontSize: 17,
@@ -438,18 +445,19 @@ const styles = StyleSheet.create({
   },
   resultLine: {
     marginTop: spacing.sm,
-    fontSize: 13,
+    fontSize: type.meta,
+    lineHeight: 19,
     color: colors.text,
   },
   resultWarning: {
     marginTop: spacing.sm,
-    fontSize: 13,
+    fontSize: type.meta,
     fontWeight: '600',
     color: colors.warning,
   },
   resultFile: {
     marginTop: spacing.sm,
-    fontSize: 12,
+    fontSize: type.small,
     color: colors.textMuted,
   },
   errorCard: {
@@ -457,11 +465,12 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: '#F3C9C4',
     backgroundColor: colors.errorSoft,
   },
   errorText: {
-    fontSize: 13,
+    fontSize: type.meta,
+    lineHeight: 19,
     color: colors.error,
   },
 });

@@ -1,17 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme';
+import { colors, spacing, type } from '../theme';
 
+/**
+ * Fixed screen header (concept A): white bar with a blue "Back" link on the first
+ * line and the screen title underneath, separated from the content by a hairline.
+ * It never scrolls, so the back control can never be clipped.
+ */
 export default function ScreenHeader({ title, onBack, backLabel = 'Back' }) {
   return (
     <View style={styles.header}>
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={spacing.sm}
+        accessibilityLabel={backLabel}
+        hitSlop={spacing.md}
         style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
       >
+        <Text style={styles.backChevron}>‹</Text>
         <Text style={styles.backLabel}>{backLabel}</Text>
       </Pressable>
       <Text style={styles.title}>{title}</Text>
@@ -22,18 +28,28 @@ export default function ScreenHeader({ title, onBack, backLabel = 'Back' }) {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
     backgroundColor: colors.surface,
   },
   backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingVertical: spacing.xs,
-    paddingRight: spacing.sm,
+    minHeight: 32,
   },
   backButtonPressed: {
-    opacity: 0.5,
+    opacity: 0.55,
+  },
+  backChevron: {
+    fontSize: 22,
+    lineHeight: 24,
+    fontWeight: '600',
+    color: colors.primary,
+    marginRight: 2,
+    marginTop: -2,
   },
   backLabel: {
     fontSize: 15,
@@ -41,8 +57,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   title: {
-    marginTop: spacing.sm,
-    fontSize: 22,
+    marginTop: spacing.xs,
+    fontSize: type.screenTitle,
     fontWeight: '700',
     color: colors.text,
   },

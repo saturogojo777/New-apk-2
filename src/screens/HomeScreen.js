@@ -1,22 +1,27 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme';
+import AppIcon from '../components/AppIcon';
+import { colors, radius, shadow, spacing, type } from '../theme';
 
+// Card labels follow the approved design (concept A, home-a.png).
 const CARDS = [
   {
     key: 'photo',
-    title: 'Photo Editor',
-    subtitle: 'Crop, resize and compress a photo.',
+    icon: 'photo',
+    title: 'Photo Resize',
+    subtitle: 'Make photo under 300KB, 100KB or 50KB',
   },
   {
     key: 'signature',
-    title: 'Signature Editor',
-    subtitle: 'White background, resize and compress.',
+    icon: 'signature',
+    title: 'Signature',
+    subtitle: 'Clean signature background and reduce size',
   },
   {
     key: 'saved',
+    icon: 'folder',
     title: 'Saved Files',
-    subtitle: 'Files this app has saved.',
+    subtitle: 'View your saved photos and signatures',
   },
 ];
 
@@ -37,11 +42,12 @@ export default function HomeScreen({ onOpen }) {
             accessibilityLabel={card.title}
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
           >
+            <AppIcon name={card.icon} size={28} />
             <View style={styles.cardText}>
               <Text style={styles.cardTitle}>{card.title}</Text>
               <Text style={styles.cardSubtitle}>{card.subtitle}</Text>
             </View>
-            <Text style={styles.chevron}>{'>'}</Text>
+            <Text style={styles.chevron}>›</Text>
           </Pressable>
         ))}
       </View>
@@ -51,17 +57,19 @@ export default function HomeScreen({ onOpen }) {
 
 const styles = StyleSheet.create({
   content: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
   },
   title: {
-    fontSize: 26,
+    fontSize: 30,
+    lineHeight: 36,
     fontWeight: '700',
     color: colors.text,
   },
   subtitle: {
     marginTop: spacing.sm,
-    fontSize: 15,
+    fontSize: type.body,
     lineHeight: 22,
     color: colors.textMuted,
   },
@@ -72,33 +80,34 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     padding: spacing.md,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
-    minHeight: 76,
+    minHeight: 96,
+    ...shadow.card,
   },
   cardPressed: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primaryPressed,
   },
   cardText: {
-    flexShrink: 1,
-    paddingRight: spacing.md,
+    flex: 1,
+    marginLeft: spacing.md,
+    marginRight: spacing.sm,
   },
   cardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: type.cardTitle,
+    fontWeight: '700',
     color: colors.text,
   },
   cardSubtitle: {
-    marginTop: spacing.xs,
+    marginTop: 3,
     fontSize: 14,
+    lineHeight: 19,
     color: colors.textMuted,
   },
   chevron: {
-    fontSize: 22,
+    fontSize: 26,
+    lineHeight: 28,
     color: colors.textMuted,
   },
 });
