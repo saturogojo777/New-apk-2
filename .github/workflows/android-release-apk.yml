@@ -18,6 +18,13 @@ env:
   EXPO_VERSION: '58.1.5'
   # Release APK is arm64-v8a only (every modern Android phone in Pakistan).
   REACT_NATIVE_ARCHITECTURES: 'arm64-v8a'
+  RELEASE_NOTES: |
+    Photo resize to 300KB / 100KB / 50KB, signature white background, works fully offline.
+    - Photo editor: Passport / Square / 2x2 inch presets with a hard file-size target
+    - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
+    - Saved Files: view, share and delete what the app saved
+    - No login, no ads, no internet needed
+    - Android arm64, signed with the Android debug key - personal sideloading only
 
 jobs:
   build-release-apk:
@@ -97,6 +104,38 @@ jobs:
           echo "sha256: $SHA"
           echo "::notice title=Release APK::$BYTES bytes ($MB MB) sha256 $SHA"
 
+      - name: Diagnose APK installability
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          echo "== badging =="
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|sdkVersion:|targetSdkVersion:|native-code:" | tee /tmp/d-badging.txt
+          echo "== signature schemes =="
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > /tmp/d-sig.txt 2>&1 || true
+          grep -E "Verified using|Number of signers|certificate DN" /tmp/d-sig.txt || tail -5 /tmp/d-sig.txt
+          echo "== zipalign (4-byte + page alignment) =="
+          if "$BT/zipalign" -c -p -v 4 "$APK" > /tmp/d-align.txt 2>&1; then
+            echo "zipalign: OK"
+          else
+            echo "zipalign: FAILED"
+            grep -i "bad\|fail" /tmp/d-align.txt | head -5 || true
+          fi
+          echo "== extractNativeLibs =="
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" > /tmp/d-manifest.txt 2>&1 || true
+          if grep -qi "extractNativeLibs" /tmp/d-manifest.txt; then
+            grep -i -m1 -A1 "extractNativeLibs" /tmp/d-manifest.txt
+          else
+            echo "extractNativeLibs attribute not present in manifest"
+          fi
+          echo "== native lib storage (Stored = uncompressed) =="
+          unzip -v "$APK" 'lib/*' | head -6
+          echo "== minSdk/targetSdk from manifest =="
+          grep -m2 -E "minSdkVersion|targetSdkVersion" /tmp/d-manifest.txt || true
+          echo "::notice title=APK badging::$(paste -sd' ' /tmp/d-badging.txt)"
+          echo "::notice title=Signature schemes::$(grep -E 'Verified using' /tmp/d-sig.txt | paste -sd', ')"
+          echo "::notice title=extractNativeLibs::$(grep -i -m1 'extractNativeLibs' /tmp/d-manifest.txt || echo 'not present')"
+          echo "::notice title=zipalign::$(z=$(cat /tmp/d-align.txt); if grep -qi 'Verification succes' /tmp/d-align.txt; then echo OK; else echo CHECK; fi)"
+
       - name: Verify APK is signed and arm64-only
         run: |
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
@@ -119,30 +158,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish APK to GitHub Release v1.0.0
+      - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: v1.0.0
+          ASSET_NAME: PhotoSizeFixer-v1.0.0.apk
         run: |
-          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          cp "$APK" PhotoSizeFixer-v1.0.0.apk
-          NOTES="Photo resize to 300KB / 100KB / 50KB, signature white background, works fully offline.
-          - Photo editor: Passport / Square / 2x2 inch presets with a hard file-size target
-          - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
-          - Saved Files: view, share and delete what the app saved
-          - No login, no ads, no internet needed
-          - Android arm64, signed with the Android debug key - personal sideloading only"
-          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v1.0.0 already exists"
-          else
-            gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" \
-              --title "Photo Size Fixer Pakistan v1.0.0" \
-              --target "$GITHUB_SHA" \
-              --notes "$NOTES"
+          # Releases are immutable: if the tag already exists, leave it exactly as it is.
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists - keeping it frozen, not overwriting."
+            exit 0
           fi
-          gh release upload v1.0.0 PhotoSizeFixer-v1.0.0.apk --repo "$GITHUB_REPOSITORY" --clobber
-          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json url,assets \
-            -q '.url, (.assets[] | "asset: \(.name) | \(.size) bytes | \(.url)")' | tee /tmp/release.txt
-          echo "::notice title=Release asset::$(grep -m1 'asset:' /tmp/release.txt)"
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "$ASSET_NAME"
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "Photo Size Fixer Pakistan $RELEASE_TAG" \
+            --target "$GITHUB_SHA" \
+            --notes "$RELEASE_NOTES"
+          gh release upload "$RELEASE_TAG" "$ASSET_NAME" --repo "$GITHUB_REPOSITORY"
+          echo "::notice title=Release published::$RELEASE_TAG / $ASSET_NAME"
 
       - name: Report failure details
         if: failure()
