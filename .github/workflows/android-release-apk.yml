@@ -16,15 +16,16 @@ env:
   NODE_VERSION: '22.22.3'
   JAVA_VERSION: '17'
   EXPO_VERSION: '58.1.5'
-  # Release APK is arm64-v8a only (every modern Android phone in Pakistan).
-  REACT_NATIVE_ARCHITECTURES: 'arm64-v8a'
+  # 64-bit first, with a 32-bit fallback so a 32-bit userland device still installs.
+  REACT_NATIVE_ARCHITECTURES: 'arm64-v8a,armeabi-v7a'
   RELEASE_NOTES: |
     Photo resize to 300KB / 100KB / 50KB, signature white background, works fully offline.
     - Photo editor: Passport / Square / 2x2 inch presets with a hard file-size target
     - Signature editor: white background, 600x200, compressed to 50KB / 100KB / 300KB
     - Saved Files: view, share and delete what the app saved
     - No login, no ads, no internet needed
-    - Android arm64, signed with the Android debug key - personal sideloading only
+    - v1.0.1 fix: adds the v1 (JAR) signature and 32-bit native libs so the APK installs on OPPO/ColorOS phones
+    - Android arm64 + armeabi-v7a, signed with the Android debug key - personal sideloading only
 
 jobs:
   build-release-apk:
@@ -86,7 +87,7 @@ jobs:
 
       # Signed with the Android *debug* keystore on purpose: personal installs only,
       # no secrets in this repo, no Play Store publishing yet.
-      - name: Build release APK (assembleRelease, debug keystore, arm64-v8a)
+      - name: Build release APK (assembleRelease, debug keystore, v1+v2 signed)
         working-directory: android
         run: >
           ./gradlew assembleRelease --no-daemon --stacktrace
@@ -136,9 +137,17 @@ jobs:
           echo "::notice title=extractNativeLibs::$(grep -i -m1 'extractNativeLibs' /tmp/d-manifest.txt || echo 'not present')"
           echo "::notice title=zipalign::$(z=$(cat /tmp/d-align.txt); if grep -qi 'Verification succes' /tmp/d-align.txt; then echo OK; else echo CHECK; fi)"
 
-      - name: Verify APK is signed and arm64-only
+      - name: Verify APK is signed (v1 + v2) and has both ABIs
         run: |
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          grep -q "Verified using v1 scheme (JAR signing): true" /tmp/d-sig.txt || {
+            echo "::error title=v1 signature missing::APK has no JAR (v1) signature"; exit 1; }
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/d-sig.txt || {
+            echo "::error title=v2 signature missing::APK has no v2 signature"; exit 1; }
+          unzip -l "$APK" | grep -q 'lib/armeabi-v7a/' || {
+            echo "::error title=32-bit libs missing::armeabi-v7a not packaged"; exit 1; }
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/' || {
+            echo "::error title=64-bit libs missing::arm64-v8a not packaged"; exit 1; }
           echo "APK file: $(basename "$APK")"
           if ls android/app/build/outputs/apk/release/*unsigned*.apk >/dev/null 2>&1; then
             echo "::error title=Unsigned APK::release output is unsigned"; exit 1
@@ -161,8 +170,8 @@ jobs:
       - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v1.0.0
-          ASSET_NAME: PhotoSizeFixer-v1.0.0.apk
+          RELEASE_TAG: v1.0.1
+          ASSET_NAME: PhotoSizeFixer-v1.0.1.apk
         run: |
           # Releases are immutable: if the tag already exists, leave it exactly as it is.
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

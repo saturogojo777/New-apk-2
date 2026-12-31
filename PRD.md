@@ -6,7 +6,7 @@
 | Platform | Android (APK) |
 | Tech | React Native with Expo (prebuild / EAS-free local Gradle build) |
 | Build | GitHub Actions → `assembleRelease`/`assembleDebug` → APK artifact |
-| Status | **v1 feature complete** — all four screens built, release APK pipeline done, **device test pending** |
+| Status | **v1 feature complete** — release APK published (v1.0.1 install fix), **device test pending** |
 | Owner | Repo owner |
 
 ---
@@ -171,6 +171,7 @@ Concretely, v1 is accepted when, on a real Android device with the APK installed
 5. **Done — Task 3 (Signature Editor):** pick with 3:1 crop → offline white background via `@shopify/react-native-skia` (grayscale + levels stretch: luminance < 0.35 → black, > 0.75 → pure white, transparent pixels composited over white) → export 600×200 JPEG → before/after preview → target 50KB (default) / 100KB / 300KB → **reuses the Task 2 compression loop unchanged** → app folder + gallery + index record with `type: "Signature"`.
 6. **Done — Task 4 (Saved Files):** reads `index.json` on open, newest first; thumbnail from the app-folder copy, type + preset/dimensions, KB (real file size when present) and date/time; empty state "No saved files yet."; tap opens a full-size view in the same screen (Back to list, Share via `expo-sharing`, Delete with confirmation); delete removes the app-folder file, the `index.json` record and the gallery asset by `galleryAssetId`, and still removes the entry if the gallery delete fails; a record whose file is gone is shown as missing and can be removed without crashing.
 7. **Done — Task 5 (release APK):** workflow builds `assembleRelease` (arm64-v8a, minify + shrink resources, Skia keep rules, Gradle cache), signed with the debug keystore for personal installs, artifact `photo-size-fixer-release-apk`; app icon (blue / white photo frame / "KB") and adaptive icon added; version 1.0.0, versionCode 2; Saved Files now stays silent when a gallery asset was already deleted by the user.
+8. **Done — Task 6 (install fix, v1.0.1):** the v1.0.0 APK was **v2-signature-only with `extractNativeLibs=false`** (AGP disables JAR/v1 signing when `minSdk = 24`), which OPPO/ColorOS rejects as "package appears to be invalid". Fixed by forcing **v1 + v2 signing**, `extractNativeLibs=true` (legacy native-lib packaging), packaging **arm64-v8a + armeabi-v7a**, `versionCode 3` / `1.0.1` via `plugins/withReleaseBuildConfig.js`; minify stays on. Releases are now **create-once/immutable** in CI (v1.0.0 is frozen; v1.0.1 published separately).
 8. **Pending — device test:** install the release APK and run the §8 success check on a real phone (photo 300KB, signature 50KB, Saved Files, Share, Delete).
 
 ## 12. Resolved decisions (owner-approved, 2026-12-30)
